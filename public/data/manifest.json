@@ -1,0 +1,117 @@
+{
+ "schemaVersion": 4,
+ "generatedAt": "2026-12-03T10:30:00Z",
+ "asOf": "2025-12-31",
+ "disclaimer": "Simulated POC figure. Not actual Vedanta or Hindustan Zinc performance and not a claim of realised savings.",
+ "backcastIncluded": false,
+ "scope": {
+  "plantId": "HZL_DEMO_01",
+  "materialTypes": [
+   "ZSPR",
+   "ZSPN"
+  ],
+  "source": "neon:neondb via Context Flow"
+ },
+ "files": [
+  {
+   "name": "dims.json",
+   "rows": 18,
+   "generatedAt": "2026-12-03T10:30:00Z",
+   "source": {
+    "integrationId": "6b098812984d26076b4cfd84",
+    "syncId": "ceb2c4b0-0b14-41c9-8286-f185047e3c8c",
+    "assetId": "6b0d84c80cfd49bd705dd397",
+    "sql": "SELECT 'PLANT' AS k, plant_id AS code, plant_name AS name, plant_type AS extra, region_label AS extra2 FROM public.dim_plant WHERE plant_id = 'HZL_DEMO_01' UNION ALL SELECT 'GROUP', material_group, material_group, base_uom, '' FROM public.ref_material_group UNION ALL SELECT DISTINCT 'TYPE', material_type, material_type, '', '' FROM public.dim_material WHERE material_type IN ('ZSPR','ZSPN') UNION ALL SELECT 'CRITICALITY', criticality, criticality, service_level_pct::text, '' FROM public.ref_criticality UNION ALL SELECT DISTINCT 'MOVEMENT_CLASS', movement_class, movement_class, '', '' FROM public.inventory_classification WHERE plant_id = 'HZL_DEMO_01' UNION ALL SELECT DISTINCT 'INVENTORY_STATUS', inventory_status, inventory_status, '', '' FROM public.inventory_classification WHERE plant_id = 'HZL_DEMO_01' UNION ALL SELECT DISTINCT 'DISCLAIMER', 'DISCLAIMER', disclaimer, '', '' FROM public.inventory_kpi_monthly UNION ALL SELECT 'ASOF', 'ASOF', max(as_of_date)::text, '', '' FROM public.inventory_classification WHERE plant_id = 'HZL_DEMO_01'"
+   }
+  },
+  {
+   "name": "kpis.json",
+   "rows": 2092,
+   "generatedAt": "2026-12-03T10:30:00Z",
+   "source": {
+    "integrationId": "6b098812984d26076b4cfd84",
+    "syncId": "ecdca8ce-4a62-4fb5-8ed5-79eda67f8f5c",
+    "assetId": "6b0d84ea0cfd49bd705dd398",
+    "sql": "SELECT posting_month AS month, plant_id, kpi_code, kpi_value, kpi_uom, scenario_label AS scenario FROM public.inventory_kpi_monthly WHERE plant_id IN ('HZL_DEMO_01','ALL_PLANTS') ORDER BY posting_month, plant_id, kpi_code, scenario_label"
+   }
+  },
+  {
+   "name": "inventory_summary.json",
+   "rows": 46,
+   "generatedAt": "2026-12-03T10:30:00Z",
+   "source": {
+    "integrationId": "6b098812984d26076b4cfd84",
+    "syncId": "67365f65-04df-4642-94c7-b7788d85f589",
+    "assetId": "6b0d85000cfd49bd705dd399",
+    "sql": "SELECT ic.plant_id, dm.material_group, dm.material_type, g.base_uom AS uom, dm.criticality, ic.movement_class, ic.inventory_status, ic.abc_class, COUNT(DISTINCT ic.material_id) AS materials, SUM(ic.available_qty) AS available_qty, SUM(ic.inventory_value_inr) AS value_inr FROM public.inventory_classification ic JOIN public.dim_material dm ON dm.material_id = ic.material_id JOIN public.ref_material_group g ON g.material_group = dm.material_group WHERE ic.plant_id = 'HZL_DEMO_01' AND dm.material_type IN ('ZSPR','ZSPN') GROUP BY ic.plant_id, dm.material_group, dm.material_type, g.base_uom, dm.criticality, ic.movement_class, ic.inventory_status, ic.abc_class ORDER BY 1,2,3,4,5,6,7,8"
+   }
+  },
+  {
+   "name": "materials.json",
+   "rows": 50,
+   "generatedAt": "2026-12-03T10:30:00Z",
+   "source": {
+    "integrationId": "6b098812984d26076b4cfd84",
+    "syncId": "5c3e358c-a842-471f-9ceb-caa5770422ad",
+    "assetId": "6b0d85160cfd49bd705dd39a",
+    "sql": "SELECT ic.material_id, ic.plant_id, dm.material_description AS description, dm.material_group, dm.material_type, g.base_uom AS uom, dm.criticality, ic.abc_class, ic.xyz_class, ic.movement_class, ic.inventory_status, SUM(ic.available_qty) AS available_qty, SUM(ic.inventory_value_inr) AS value_inr, MAX(ic.days_on_hand) AS days_on_hand, MAX(ic.days_since_last_consumption) AS days_since_last_consumption, MAX(ic.safety_stock_qty) AS safety_stock_qty, MAX(ic.reorder_point_qty) AS reorder_point_qty, MAX(ic.max_stock_qty) AS max_stock_qty, MAX(ic.trailing_12m_demand_qty) AS trailing_12m_demand_qty FROM public.inventory_classification ic JOIN public.dim_material dm ON dm.material_id = ic.material_id JOIN public.ref_material_group g ON g.material_group = dm.material_group WHERE ic.plant_id = 'HZL_DEMO_01' AND dm.material_type IN ('ZSPR','ZSPN') GROUP BY ic.material_id, ic.plant_id, dm.material_description, dm.material_group, dm.material_type, g.base_uom, dm.criticality, ic.abc_class, ic.xyz_class, ic.movement_class, ic.inventory_status ORDER BY ic.material_id"
+   }
+  },
+  {
+   "name": "reorder.json",
+   "rows": 18,
+   "generatedAt": "2026-12-03T10:30:00Z",
+   "source": {
+    "integrationId": "6b098812984d26076b4cfd84",
+    "syncId": "68a12e0e-5142-46fb-8be5-2714330ee095",
+    "assetId": "6b0d852f0cfd49bd705dd39b",
+    "sql": "SELECT r.recommendation_id, r.material_id, r.plant_id, dm.material_group, dm.material_type, g.base_uom AS uom, dm.criticality, r.priority, to_char(r.recommended_pr_date,'YYYY-MM-DD') AS recommended_pr_date, r.recommended_qty, r.estimated_value_inr, r.available_qty, r.open_pr_qty, r.open_po_qty, r.safety_stock_qty, r.reorder_point_qty, r.recommendation_reason AS reason, r.shutdown_id FROM public.reorder_recommendation r JOIN public.dim_material dm ON dm.material_id = r.material_id JOIN public.ref_material_group g ON g.material_group = dm.material_group WHERE r.plant_id = 'HZL_DEMO_01' AND dm.material_type IN ('ZSPR','ZSPN') ORDER BY r.recommendation_id"
+   }
+  },
+  {
+   "name": "plan_vs_actual.json",
+   "rows": 687,
+   "generatedAt": "2026-12-03T10:30:00Z",
+   "source": {
+    "integrationId": "6b098812984d26076b4cfd84",
+    "syncId": "d21cdb89-5196-4a3f-a03d-2042d312b162",
+    "assetId": "6b0d85620cfd49bd705dd39c",
+    "sql": "SELECT b.calendar_month AS month, b.plant_id, b.material_group, b.material_type, g.base_uom AS uom, b.shutdown_driven, b.plan_value_inr, b.actual_po_value_inr, b.actual_gr_value_inr, b.variance_inr, CASE WHEN b.plan_value_inr = 0 THEN NULL ELSE ROUND(b.variance_inr / b.plan_value_inr * 100, 2) END AS variance_pct FROM public.business_plan_vs_actual b JOIN public.ref_material_group g ON g.material_group = b.material_group WHERE b.plant_id = 'HZL_DEMO_01' AND b.material_type IN ('ZSPR','ZSPN') ORDER BY b.calendar_month, b.material_group, b.material_type, b.shutdown_driven"
+   }
+  },
+  {
+   "name": "shutdowns.json",
+   "rows": 10,
+   "generatedAt": "2026-12-03T10:30:00Z",
+   "source": {
+    "integrationId": "6b098812984d26076b4cfd84",
+    "syncId": "aa36ec84-5db3-4465-833f-17cf03c84395",
+    "assetId": "6b1141d4ea482f3b9ef01e56",
+    "sql": "SELECT shutdown_id, plant_id, to_char(planned_start_date, 'YYYY-MM-DD') AS start_date, to_char(planned_end_date, 'YYYY-MM-DD') AS end_date, (planned_end_date - planned_start_date + 1) AS days, status FROM public.dim_shutdown_event WHERE plant_id = 'HZL_DEMO_01' ORDER BY planned_start_date"
+   }
+  },
+  {
+   "name": "consumption_daily.json",
+   "rows": 73050,
+   "generatedAt": "2026-12-03T10:30:00Z",
+   "source": {
+    "integrationId": "6b098812984d26076b4cfd84",
+    "syncId": "2ec85a89-4681-4b54-9ca0-b8f0a0a0c86e",
+    "assetId": "6b0e9b3ed70feace5a98be72",
+    "sql": "WITH mv AS (SELECT m.material_id, m.posting_date, m.movement_type, m.quantity FROM (SELECT material_id, posting_date, movement_type, quantity FROM public.fact_material_movement_part_001 WHERE plant_id = 'HZL_DEMO_01' AND movement_type IN (261, 262) UNION ALL SELECT material_id, posting_date, movement_type, quantity FROM public.fact_material_movement_part_002 WHERE plant_id = 'HZL_DEMO_01' AND movement_type IN (261, 262) UNION ALL SELECT material_id, posting_date, movement_type, quantity FROM public.fact_material_movement_part_003 WHERE plant_id = 'HZL_DEMO_01' AND movement_type IN (261, 262)) m JOIN public.dim_material dm ON dm.material_id = m.material_id WHERE dm.material_type IN ('ZSPR','ZSPN')), mats AS (SELECT dm.material_id, dm.material_group, dm.material_type, g.base_uom FROM public.dim_material dm JOIN public.ref_material_group g ON g.material_group = dm.material_group WHERE dm.material_type IN ('ZSPR','ZSPN') AND dm.material_id IN (SELECT DISTINCT material_id FROM mv)), days AS (SELECT generate_series((SELECT min(posting_date) FROM mv), (SELECT max(posting_date) FROM mv), INTERVAL '1 day')::date AS d), daily AS (SELECT material_id, posting_date, SUM(CASE WHEN movement_type = 261 THEN quantity ELSE -quantity END) AS q FROM mv GROUP BY 1, 2) SELECT to_char(days.d, 'YYYY-MM-DD') AS date, 'HZL_DEMO_01' AS plant_id, mats.material_id, mats.material_group, mats.material_type, mats.base_uom AS uom, COALESCE(daily.q, 0) AS net_consumption FROM mats CROSS JOIN days LEFT JOIN daily ON daily.material_id = mats.material_id AND daily.posting_date = days.d ORDER BY mats.material_id, days.d"
+   }
+  },
+  {
+   "name": "forecast.json",
+   "rows": 0,
+   "generatedAt": "2026-12-03T10:30:00Z",
+   "source": {
+    "integrationId": "6b098812984d26076b4cfd84",
+    "syncId": null,
+    "assetId": null,
+    "sql": null
+   }
+  }
+ ],
+ "forecast": null
+}
